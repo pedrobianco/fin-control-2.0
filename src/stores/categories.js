@@ -48,8 +48,13 @@ export const useCategoriesStore = defineStore('categories', () => {
     if (cat) cat.archived = true
   }
 
+  async function removeCategory(id) {
+    await categoriesRepo.deleteCategory(id)
+    categories.value = categories.value.filter((c) => c.id !== id)
+  }
+
   return {
     categories, loaded, loading, active, roots,
-    childrenOf, rootsByKind, load, addCategory, editCategory, archiveCategory,
+    childrenOf, rootsByKind, load, addCategory, editCategory, archiveCategory, removeCategory,
   }
 })

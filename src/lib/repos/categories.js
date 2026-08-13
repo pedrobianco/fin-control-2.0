@@ -26,3 +26,8 @@ export async function updateCategory(id, patch) {
 export function archiveCategory(id) {
   return updateCategory(id, { archived: true })
 }
+
+export async function deleteCategory(id) {
+  const { error } = await supabase.from(TABLE).delete().eq('id', id)
+  if (error) throw error
+}

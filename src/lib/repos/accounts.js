@@ -26,3 +26,8 @@ export async function updateAccount(id, patch) {
 export function archiveAccount(id) {
   return updateAccount(id, { archived: true })
 }
+
+export async function deleteAccount(id) {
+  const { error } = await supabase.from(TABLE).delete().eq('id', id)
+  if (error) throw error
+}

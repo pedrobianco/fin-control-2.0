@@ -29,3 +29,8 @@ export async function createContribution(userId, payload) {
   if (error) throw error
   return data
 }
+
+export async function deleteGoal(id) {
+  const { error } = await supabase.from('goals').delete().eq('id', id)
+  if (error) throw error
+}

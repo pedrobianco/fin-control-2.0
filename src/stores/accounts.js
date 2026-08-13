@@ -113,6 +113,11 @@ export const useAccountsStore = defineStore('accounts', () => {
     if (acc) acc.archived = true
   }
 
+  async function removeAccount(id) {
+    await accountsRepo.deleteAccount(id)
+    accounts.value = accounts.value.filter((a) => a.id !== id)
+  }
+
   async function addTransfer(payload) {
     const uid = useSessionStore().user?.id
     const created = await transfersRepo.createTransfer(uid, payload)
@@ -122,6 +127,6 @@ export const useAccountsStore = defineStore('accounts', () => {
 
   return {
     accounts, transfers, loaded, loading, activeAccounts, consolidated,
-    balanceOf, ledgerOf, load, addAccount, editAccount, archiveAccount, addTransfer,
+    balanceOf, ledgerOf, load, addAccount, editAccount, archiveAccount, removeAccount, addTransfer,
   }
 })

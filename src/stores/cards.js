@@ -95,6 +95,11 @@ export const useCardsStore = defineStore('cards', () => {
     if (card) card.archived = true
   }
 
+  async function removeCard(id) {
+    await cardsRepo.deleteCard(id)
+    cards.value = cards.value.filter((c) => c.id !== id)
+  }
+
   // Compra no cartão: cria transação (card_id, sem cash_date), competência derivada da data.
   async function addPurchase({ cardId, description, amount, categoryId, date }) {
     const uid = useSessionStore().user?.id
@@ -153,6 +158,6 @@ export const useCardsStore = defineStore('cards', () => {
   return {
     cards, purchases, payments, loaded, loading,
     activeCards, invoicesOf, currentInvoice, usedLimit, availableLimit,
-    load, addCard, editCard, archiveCard, addPurchase, addInstallments, payInvoice,
+    load, addCard, editCard, archiveCard, removeCard, addPurchase, addInstallments, payInvoice,
   }
 })

@@ -49,6 +49,11 @@ export const useGoalsStore = defineStore('goals', () => {
     const g = goals.value.find((x) => x.id === id)
     if (g) g.archived = true
   }
+
+  async function removeGoal(id) {
+    await repo.deleteGoal(id)
+    goals.value = goals.value.filter((g) => g.id !== id)
+  }
   async function addContribution(payload) {
     const uid = useSessionStore().user?.id
     const created = await repo.createContribution(uid, payload)
@@ -56,5 +61,5 @@ export const useGoalsStore = defineStore('goals', () => {
     return created
   }
 
-  return { goals, contributions, loaded, loading, active, savedOf, progressOf, load, addGoal, editGoal, archiveGoal, addContribution }
+  return { goals, contributions, loaded, loading, active, savedOf, progressOf, load, addGoal, editGoal, archiveGoal, removeGoal, addContribution }
 })

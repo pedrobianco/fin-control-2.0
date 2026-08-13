@@ -38,12 +38,25 @@ async function restore(kind, item) {
     toast.show('Restaurado.')
   } catch (e) { toast.show(e.message, 'error') }
 }
+
+async function remove(kind, item) {
+  const name = item.name || 'este item'
+  const extra = kind === 'account' ? ' As transferências ligadas a ela também serão apagadas.' : ''
+  if (!confirm(`Excluir "${name}" permanentemente?${extra} Esta ação não pode ser desfeita.`)) return
+  try {
+    if (kind === 'account') await accounts.removeAccount(item.id)
+    else if (kind === 'card') await cards.removeCard(item.id)
+    else if (kind === 'category') await cats.removeCategory(item.id)
+    else if (kind === 'goal') await goals.removeGoal(item.id)
+    toast.show('Excluído permanentemente.')
+  } catch (e) { toast.show(e.message, 'error') }
+}
 </script>
 
 <template>
   <div class="stack">
     <p v-if="!supabaseReady" class="notice">Configure o Supabase (.env) para ver arquivados.</p>
-    <div><p class="eyebrow">Arquivados</p><p class="sub muted">Itens que você arquivou. Restaure para voltarem às listas.</p></div>
+    <div><p class="eyebrow">Arquivados</p><p class="sub muted">Itens que você arquivou. Restaure para voltarem às listas, ou exclua de vez.</p></div>
 
     <FcEmpty v-if="total === 0" title="Nada arquivado" hint="Contas, cartões, categorias e metas arquivadas aparecem aqui." />
 
@@ -52,28 +65,40 @@ async function restore(kind, item) {
         <h3>Contas ({{ arcAccounts.length }})</h3>
         <div v-for="a in arcAccounts" :key="a.id" class="row">
           <span class="t">{{ a.name }}<small class="muted"> · {{ a.bank || 'conta' }}</small></span>
-          <FcButton variant="line" @click="restore('account', a)">Restaurar</FcButton>
+          <div class="acts">
+            <FcButton variant="line" @click="restore('account', a)">Restaurar</FcButton>
+            <button class="del" @click="remove('account', a)">Excluir</button>
+          </div>
         </div>
       </section>
       <section v-if="arcCards.length">
         <h3>Cartões ({{ arcCards.length }})</h3>
         <div v-for="c in arcCards" :key="c.id" class="row">
           <span class="t">{{ c.name }}<small class="muted"> · {{ c.brand }}</small></span>
-          <FcButton variant="line" @click="restore('card', c)">Restaurar</FcButton>
+          <div class="acts">
+            <FcButton variant="line" @click="restore('card', c)">Restaurar</FcButton>
+            <button class="del" @click="remove('card', c)">Excluir</button>
+          </div>
         </div>
       </section>
       <section v-if="arcCats.length">
         <h3>Categorias ({{ arcCats.length }})</h3>
         <div v-for="c in arcCats" :key="c.id" class="row">
           <span class="t"><i class="dot" :style="{ background: c.color || 'var(--brand)' }" />{{ c.name }}<small class="muted"> · {{ c.kind === 'income' ? 'receita' : 'despesa' }}</small></span>
-          <FcButton variant="line" @click="restore('category', c)">Restaurar</FcButton>
+          <div class="acts">
+            <FcButton variant="line" @click="restore('category', c)">Restaurar</FcButton>
+            <button class="del" @click="remove('category', c)">Excluir</button>
+          </div>
         </div>
       </section>
       <section v-if="arcGoals.length">
         <h3>Metas ({{ arcGoals.length }})</h3>
         <div v-for="g in arcGoals" :key="g.id" class="row">
           <span class="t">{{ g.name }}</span>
-          <FcButton variant="line" @click="restore('goal', g)">Restaurar</FcButton>
+          <div class="acts">
+            <FcButton variant="line" @click="restore('goal', g)">Restaurar</FcButton>
+            <button class="del" @click="remove('goal', g)">Excluir</button>
+          </div>
         </div>
       </section>
     </template>
@@ -87,7 +112,10 @@ async function restore(kind, item) {
 section { display: flex; flex-direction: column; gap: 6px; }
 h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-md); padding: 10px 14px; }
-.t { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.t { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .t small { font-weight: 500; }
-.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.del { background: none; border: 1px solid color-mix(in srgb, var(--expense) 40%, var(--hairline)); color: var(--expense); border-radius: var(--r-md); height: 44px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.del:hover { border-color: var(--expense); background: var(--expense-soft); }
 </style>

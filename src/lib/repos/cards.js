@@ -26,3 +26,8 @@ export async function updateCard(id, patch) {
 export function archiveCard(id) {
   return updateCard(id, { archived: true })
 }
+
+export async function deleteCard(id) {
+  const { error } = await supabase.from(TABLE).delete().eq('id', id)
+  if (error) throw error
+}
