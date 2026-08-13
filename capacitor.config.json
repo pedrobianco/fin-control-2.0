@@ -1,0 +1,6 @@
+{
+  "appId": "com.fincontrol.app",
+  "appName": "FinControl",
+  "webDir": "dist",
+  "backgroundColor": "#0B0C12"
+}

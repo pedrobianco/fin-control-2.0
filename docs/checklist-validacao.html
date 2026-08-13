@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Checklist de validação — FinControl 2.0</title>
+<style>
+  :root{
+    --app-bg:#F5F5FB; --surface:#FFFFFF; --surface-2:#F2F2F9; --surface-3:#EAEAF4; --hairline:rgba(20,22,46,.10);
+    --text:#15161D; --text-2:#585B6B; --text-3:#8A8D9E; --brand:#6E56F0; --brand-2:#8B77FF;
+    --income:#0E9F6E; --expense:#E23150; --warning:#D97706;
+    --shadow-sm:0 1px 2px rgba(20,22,46,.06),0 1px 3px rgba(20,22,46,.04); --r-md:14px; --r-lg:18px;
+    --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  :root[data-theme="dark"]{
+    --app-bg:#0B0C12; --surface:#14151D; --surface-2:#1B1D28; --surface-3:#232636; --hairline:rgba(255,255,255,.10);
+    --text:#F3F4FA; --text-2:#A4A7B8; --text-3:#6E7185; --brand:#8271FF; --brand-2:#9B8BFF;
+    --income:#2FD08A; --expense:#FF6B85; --warning:#FBBF24; --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --app-bg:#0B0C12; --surface:#14151D; --surface-2:#1B1D28; --surface-3:#232636; --hairline:rgba(255,255,255,.10);
+    --text:#F3F4FA; --text-2:#A4A7B8; --text-3:#6E7185; --brand:#8271FF; --brand-2:#9B8BFF;
+    --income:#2FD08A; --expense:#FF6B85; --warning:#FBBF24; --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+  }}
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);background:var(--app-bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45}
+  .wrap{max-width:840px;margin:0 auto;padding:0 18px 90px}
+  header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--app-bg) 90%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--hairline)}
+  .head-in{max-width:840px;margin:0 auto;padding:14px 18px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(150deg,var(--brand),var(--brand-2));color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+  .brand h1{margin:0;font-size:17px;font-weight:770;letter-spacing:-.02em}.brand p{margin:1px 0 0;font-size:12px;color:var(--text-2)}
+  .spacer{flex:1}.tbtn{border:1px solid var(--hairline);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .tbtn:hover{color:var(--brand);border-color:var(--brand)}
+  .progress{margin-top:12px;display:flex;align-items:center;gap:12px}
+  .bar{flex:1;height:9px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand-2));transition:width .25s}
+  .pct{font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;min-width:98px;text-align:right}
+  .intro{font-size:13px;color:var(--text-2);margin:18px 2px 4px;line-height:1.55}
+  section{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:6px 18px 16px;margin-top:16px}
+  .sec-h{display:flex;align-items:center;gap:10px;padding:14px 0 4px}
+  .sec-tag{font-size:11px;font-weight:800;letter-spacing:.03em;color:#fff;background:var(--brand);border-radius:999px;padding:3px 9px;flex:none}
+  .sec-h h2{margin:0;font-size:15.5px;font-weight:740;letter-spacing:-.01em}
+  .sec-count{margin-left:auto;font-size:12px;color:var(--text-3);font-weight:650;font-variant-numeric:tabular-nums}
+  .item{display:flex;gap:11px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--hairline)}
+  .item:first-of-type{border-top:none}
+  .item input[type=checkbox]{width:19px;height:19px;margin-top:1px;accent-color:var(--brand);cursor:pointer;flex:none}
+  .item label{cursor:pointer;font-size:13.5px}.item .hint{display:block;color:var(--text-2);font-size:12px;margin-top:2px}
+  .item.done .lead{text-decoration:line-through;color:var(--text-3)}
+  .notes{margin-top:10px}.notes textarea{width:100%;min-height:48px;resize:vertical;border:1px solid var(--hairline);border-radius:var(--r-md);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;padding:9px 11px}
+  .notes textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+  .foot{margin-top:22px;font-size:12.5px;color:var(--text-2);background:var(--surface-2);border:1px dashed var(--hairline);border-radius:var(--r-md);padding:13px 15px;line-height:1.6}
+  .foot b{color:var(--text)}
+  .bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .reset{border:1px solid var(--hairline);background:none;color:var(--expense);border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+  .saved{font-size:12px;color:var(--text-3)} .warn{color:var(--warning);font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="head-in">
+  <div class="brand"><span class="logo">F</span>
+    <div><h1>Checklist de validação — completo</h1><p>FinControl 2.0 · M1–M8 · valide antes do deploy</p></div>
+    <span class="spacer"></span><button class="tbtn" id="theme">Tema</button>
+  </div>
+  <div class="progress"><div class="bar"><i id="fill"></i></div><div class="pct" id="pct">0 / 0</div></div>
+</div></header>
+
+<div class="wrap">
+  <p class="intro">Marque cada item testando no app (<b>npm run dev</b>). Progresso e anotações são <b>salvos automaticamente</b> neste navegador — abra o arquivo por duplo clique.</p>
+
+  <section><div class="sec-h"><span class="sec-tag">Setup</span><h2>Pré-requisitos</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="s-schema"><label><span class="lead">Rodei <b>docs/schema.sql</b> e a migration <b>docs/migrations/0002_add_event_date.sql</b> no Supabase</label></div>
+    <div class="item"><input type="checkbox" data-k="s-env"><label><span class="lead"><b>.env</b> com VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY; Redirect URLs configuradas</label></div>
+    <div class="item"><input type="checkbox" data-k="s-dev"><label><span class="lead"><b>npm run dev</b> sobe em localhost:5173 sem erro vermelho no console (o WebSocket de HMR é normal)</label></div>
+    <div class="notes"><textarea data-n="setup" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M1–M2</span><h2>Aparência e autenticação</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="a-tema"><label><span class="lead"><b>Tema</b> claro/escuro/sistema alterna e persiste ao recarregar</label></div>
+    <div class="item"><input type="checkbox" data-k="a-shell"><label><span class="lead">Desktop mostra <b>sidebar</b> + barra de topo; em janela estreita vira <b>barra inferior</b> com botão "+"</label></div>
+    <div class="item"><input type="checkbox" data-k="a-nav"><label><span class="lead">Navegação entre todas as telas funciona; identidade visual bate com os mockups</label></div>
+    <div class="item"><input type="checkbox" data-k="a-cadastro"><label><span class="lead"><b>Criar conta</b> funciona; o <b>medidor de força de senha</b> reage ao digitar</label></div>
+    <div class="item"><input type="checkbox" data-k="a-login"><label><span class="lead"><b>Login</b> ok; senha errada mostra mensagem; <b>esqueci/redefinir senha</b> por e-mail funciona</label></div>
+    <div class="item"><input type="checkbox" data-k="a-guarda"><label><span class="lead">Deslogado é redirecionado ao login; <b>sessão persiste</b> ao recarregar; nome/e-mail aparecem na UI; <b>Sair</b> funciona</label></div>
+    <div class="item"><input type="checkbox" data-k="a-rls"><label><span class="lead"><b>Isolamento</b>: uma 2ª conta não vê os dados da 1ª</label></div>
+    <div class="notes"><textarea data-n="m12" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M3</span><h2>Contas, transferências e categorias</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="c-crud"><label><span class="lead">Criar/editar/arquivar <b>conta</b> (com banco, tipo, saldo inicial, cor, incluir no consolidado)</label></div>
+    <div class="item"><input type="checkbox" data-k="c-consol"><label><span class="lead"><b>Saldo consolidado</b> soma as contas marcadas; a desmarcada NÃO entra</label></div>
+    <div class="item"><input type="checkbox" data-k="c-transf"><label><span class="lead"><b>Transferência</b> muda os saldos de origem/destino mas NÃO altera o consolidado total</label></div>
+    <div class="item"><input type="checkbox" data-k="c-extrato"><label><span class="lead"><b>Extrato por conta</b> mostra os eventos com saldo corrente; <b>toast</b> confirma as ações (topo direito)</label></div>
+    <div class="item"><input type="checkbox" data-k="c-cat"><label><span class="lead"><b>Categorias</b>: criar de despesa e de receita, criar <b>subcategoria</b>, editar, arquivar</label></div>
+    <div class="item"><input type="checkbox" data-k="c-persist"><label><span class="lead">Recarregar a página mantém tudo (salvou no Supabase)</label></div>
+    <div class="notes"><textarea data-n="m3" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M4</span><h2>Cartões e faturas</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="k-crud"><label><span class="lead">Criar cartão (limite, dia de fechamento e vencimento, bandeira, cor)</label></div>
+    <div class="item"><input type="checkbox" data-k="k-comp"><label><span class="lead"><b>Competência</b>: compra <b>antes</b> do fechamento cai na fatura do mês; <b>depois</b> do fechamento vai pra fatura seguinte</label></div>
+    <div class="item"><input type="checkbox" data-k="k-saldo"><label><span class="lead">Compra no cartão <b>NÃO mexe no saldo</b> das contas (só reduz o limite disponível)</label></div>
+    <div class="item"><input type="checkbox" data-k="k-pagar"><label><span class="lead"><b>Pagar fatura</b>: debita a conta, <b>libera o limite</b>, aparece no extrato da conta e <b>não vira despesa de categoria</b></label></div>
+    <div class="notes"><textarea data-n="m4" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M5</span><h2>Lançamentos, contas a pagar, receitas e recorrência</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="l-despesa"><label><span class="lead"><b>Novo lançamento → Despesa</b>: pagar com conta debita o saldo; pagar com cartão vai pra fatura</label></div>
+    <div class="item"><input type="checkbox" data-k="l-parcela"><label><span class="lead"><b>Parcelamento</b> (ex.: 3x) gera 3 lançamentos em meses seguidos, somando o total</label></div>
+    <div class="item"><input type="checkbox" data-k="l-receita"><label><span class="lead"><b>Receita</b>: "já recebido" credita a conta; sem marcar vira "a receber" e o botão <b>Receber</b> credita depois</label></div>
+    <div class="item"><input type="checkbox" data-k="l-cap"><label><span class="lead"><b>Conta a pagar</b> com vencimento no passado aparece como <b>atrasado</b> (derivado); <b>Pagar</b> debita a conta</label></div>
+    <div class="item"><input type="checkbox" data-k="l-recor"><label><span class="lead"><b>Recorrência</b> (Ajustes → Recorrências): cria regra mensal/N-meses; ao abrir Contas a pagar/Receitas ela <b>materializa pendentes sem duplicar</b>; pausar/excluir funciona</label></div>
+    <div class="notes"><textarea data-n="m5" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M6</span><h2>Dashboard, orçamento e metas</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="d-mes"><label><span class="lead"><b>Seletor de mês</b> (setas na barra de topo) muda os widgets do dashboard</label></div>
+    <div class="item"><input type="checkbox" data-k="d-kpis"><label><span class="lead">KPIs reais: saldo consolidado, a pagar do mês, faturas em aberto, resultado do mês</label></div>
+    <div class="item"><input type="checkbox" data-k="d-charts"><label><span class="lead"><b>Despesas por categoria</b> (rosca) e <b>Receita × Despesa 6 meses</b> refletem os dados reais</label></div>
+    <div class="item"><input type="checkbox" data-k="d-orc"><label><span class="lead"><b>Orçamento</b>: "+ definir" cria limite por categoria; a barra enche conforme o gasto e fica <b>vermelha ao estourar</b></label></div>
+    <div class="item"><input type="checkbox" data-k="d-metas"><label><span class="lead"><b>Metas</b> (Ajustes → Metas): criar meta, registrar <b>aporte</b>, ver o progresso; aparece no dashboard</label></div>
+    <div class="notes"><textarea data-n="m6" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M7</span><h2>Relatórios, dados e busca</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="r-rel"><label><span class="lead"><b>Relatórios</b>: resultado do mês, despesas por categoria e fluxo de caixa 6 meses</label></div>
+    <div class="item"><input type="checkbox" data-k="r-csv"><label><span class="lead"><b>Exportar CSV</b> baixa o arquivo e abre certo no Excel (acentos/valores ok)</label></div>
+    <div class="item"><input type="checkbox" data-k="r-backup"><label><span class="lead"><b>Exportar backup</b> (.finbackup) e <b>Restaurar backup</b> funcionam na mesma conta</label></div>
+    <div class="item"><input type="checkbox" data-k="r-import"><label><span class="lead"><b>Importar CSV</b>: escolher conta, ver a prévia e importar os lançamentos</label></div>
+    <div class="item"><input type="checkbox" data-k="r-busca"><label><span class="lead"><b>Busca</b> na barra de topo retorna lançamentos, contas, cartões e categorias</label></div>
+    <div class="notes"><textarea data-n="m7" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <section><div class="sec-h"><span class="sec-tag">M8 / QA</span><h2>Qualidade e deploy</h2><span class="sec-count"></span></div>
+    <div class="item"><input type="checkbox" data-k="q-resp"><label><span class="lead"><b>Responsivo</b> (estreito e largo) e legível em <b>claro e escuro</b>; efeitos de vidro alternáveis</label></div>
+    <div class="item"><input type="checkbox" data-k="q-estados"><label><span class="lead"><b>Estados vazios</b> aparecem quando não há dados; nada trava; sem erros no console (fora HMR)</label></div>
+    <div class="item"><input type="checkbox" data-k="q-pwa"><label><span class="lead"><b>PWA</b> instalável (ícone de instalar no navegador)</label></div>
+    <div class="item"><input type="checkbox" data-k="q-build"><label><span class="lead"><b>npm run build</b> roda sem erro</label></div>
+    <div class="item"><input type="checkbox" data-k="q-deploy"><label><span class="lead">Vercel: preset <b>Vite</b>, variáveis VITE_ configuradas, Redirect URL de produção adicionada no Supabase</label></div>
+    <div class="notes"><textarea data-n="m8" placeholder="Problemas desta seção…"></textarea></div>
+  </section>
+
+  <div class="foot"><b>Fora deste escopo (pós-MVP):</b> notificações locais e biometria (via Capacitor), sincronização de escrita offline (Dexie), import de <b>XLS/OFX</b> e formatos de banco específicos, patrimônio líquido e tags. O <b>APK</b> é gerado na sua máquina com Android Studio (ver README).</div>
+
+  <div class="bottom"><span class="saved" id="saved">Progresso salvo automaticamente.</span><button class="reset" id="reset">Limpar tudo</button></div>
+</div>
+
+<script>
+(function(){
+  var KEY='fc_checklist_v2', state={checks:{},notes:{},theme:null};
+  try{var raw=localStorage.getItem(KEY);if(raw)state=Object.assign(state,JSON.parse(raw));}catch(e){}
+  var boxes=[].slice.call(document.querySelectorAll('input[type=checkbox]'));
+  var notes=[].slice.call(document.querySelectorAll('textarea[data-n]'));
+  var fill=document.getElementById('fill'),pct=document.getElementById('pct'),savedEl=document.getElementById('saved');
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));savedEl.textContent='Salvo '+new Date().toLocaleTimeString('pt-BR');savedEl.className='saved';}catch(e){savedEl.textContent='Não salvou (abra pelo navegador).';savedEl.className='saved warn';}}
+  function refresh(){
+    var total=boxes.length,done=0;
+    boxes.forEach(function(b){if(b.checked)done++;b.closest('.item').classList.toggle('done',b.checked);});
+    var p=total?Math.round(done/total*100):0;fill.style.width=p+'%';pct.textContent=done+' / '+total+' ('+p+'%)';
+    document.querySelectorAll('section').forEach(function(s){var bs=s.querySelectorAll('input[type=checkbox]'),d=0;bs.forEach(function(b){if(b.checked)d++;});s.querySelector('.sec-count').textContent=d+'/'+bs.length;});
+  }
+  boxes.forEach(function(b){var k=b.getAttribute('data-k');b.checked=!!state.checks[k];b.addEventListener('change',function(){state.checks[k]=b.checked;save();refresh();});});
+  notes.forEach(function(t){var n=t.getAttribute('data-n');t.value=state.notes[n]||'';t.addEventListener('input',function(){state.notes[n]=t.value;save();});});
+  var root=document.documentElement;if(state.theme)root.setAttribute('data-theme',state.theme);
+  document.getElementById('theme').addEventListener('click',function(){var cur=root.getAttribute('data-theme');var dark=cur==='dark'||(!cur&&matchMedia('(prefers-color-scheme:dark)').matches);var next=dark?'light':'dark';root.setAttribute('data-theme',next);state.theme=next;save();});
+  document.getElementById('reset').addEventListener('click',function(){if(!confirm('Limpar todas as marcações e anotações?'))return;state={checks:{},notes:{},theme:state.theme};boxes.forEach(function(b){b.checked=false;});notes.forEach(function(t){t.value='';});save();refresh();});
+  refresh();
+})();
+</script>
+</body>
+</html>
