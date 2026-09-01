@@ -52,7 +52,8 @@ async function logout() { menuOpen.value = false; await session.signOut(); route
         </transition>
         <div v-if="menuOpen" class="menu-backdrop" @click="menuOpen = false" />
         <button class="side-user" :class="{ open: menuOpen }" @click="menuOpen = !menuOpen">
-          <span class="av">{{ (session.displayName || 'V').charAt(0).toUpperCase() }}</span>
+          <img v-if="session.profile?.avatar_url" :src="session.profile.avatar_url" class="av av-img" alt="" referrerpolicy="no-referrer" />
+          <span v-else class="av">{{ (session.displayName || 'V').charAt(0).toUpperCase() }}</span>
           <span class="txt"><b>{{ session.displayName }}</b><span>{{ session.user?.email }}</span></span>
           <FcIcon name="chevronUp" :size="16" class="chev" />
         </button>
@@ -101,6 +102,7 @@ async function logout() { menuOpen.value = false; await session.signOut(); route
   width: 36px; height: 36px; border-radius: 11px; color: #fff; display: grid; place-items: center;
   font-weight: 700; flex: none; background: linear-gradient(150deg, var(--brand), var(--brand-2));
 }
+.av-img { object-fit: cover; }
 .side-user .txt { flex: 1; min-width: 0; }
 .side-user .txt b { font-size: 13px; font-weight: 650; display: block; line-height: 1.2; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-user .txt span { font-size: 11.5px; color: var(--text-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

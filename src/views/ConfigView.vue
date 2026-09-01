@@ -88,7 +88,8 @@ async function doClear() {
       <FcCard>
         <div class="opt">
           <div class="who">
-            <span class="av">{{ (session.displayName || 'V').charAt(0).toUpperCase() }}</span>
+            <img v-if="session.profile?.avatar_url" :src="session.profile.avatar_url" class="av av-img" alt="" referrerpolicy="no-referrer" />
+            <span v-else class="av">{{ (session.displayName || 'V').charAt(0).toUpperCase() }}</span>
             <div>
               <div class="t">{{ session.displayName }}</div>
               <div class="s muted">{{ session.user?.email }}</div>
@@ -231,6 +232,7 @@ h2 { margin: 6px 0 0; font-size: 18px; font-weight: 780; letter-spacing: -.02em;
   width: 42px; height: 42px; border-radius: 12px; color: #fff; display: grid; place-items: center;
   font-weight: 700; flex: none; background: linear-gradient(150deg, var(--brand), var(--brand-2));
 }
+.av-img { object-fit: cover; }
 .opt.link { color: var(--text); }
 .opt .chev { font-size: 22px; color: var(--text-3); line-height: 1; }
 .opt .t { font-size: 14px; font-weight: 650; }

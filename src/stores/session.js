@@ -44,6 +44,16 @@ export const useSessionStore = defineStore('session', () => {
     if (error) throw new Error(mapError(error))
   }
 
+  // Serve tanto para login quanto cadastro: se o e-mail já existir, entra na mesma conta.
+  async function signInWithGoogle() {
+    ensureBackend()
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    })
+    if (error) throw new Error(mapError(error))
+  }
+
   async function signUp(email, password, name) {
     ensureBackend()
     const { data, error } = await supabase.auth.signUp({
@@ -80,7 +90,7 @@ export const useSessionStore = defineStore('session', () => {
 
   return {
     user, profile, ready, isAuthed, displayName,
-    init, loadProfile, updateProfile, signIn, signUp, signOut, sendReset, updatePassword,
+    init, loadProfile, updateProfile, signIn, signInWithGoogle, signUp, signOut, sendReset, updatePassword,
   }
 })
 

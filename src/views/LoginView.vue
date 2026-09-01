@@ -6,6 +6,7 @@ import { supabaseReady } from '../lib/supabase'
 import AuthShell from '../components/layout/AuthShell.vue'
 import FcButton from '../components/ui/FcButton.vue'
 import FcField from '../components/ui/FcField.vue'
+import GoogleIcon from '../components/ui/GoogleIcon.vue'
 
 const router = useRouter()
 const session = useSessionStore()
@@ -13,6 +14,7 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const busy = ref(false)
+const googleBusy = ref(false)
 
 async function submit() {
   error.value = ''
@@ -24,6 +26,17 @@ async function submit() {
     error.value = e.message
   } finally {
     busy.value = false
+  }
+}
+
+async function loginGoogle() {
+  error.value = ''
+  googleBusy.value = true
+  try {
+    await session.signInWithGoogle() // redireciona a página; só volta aqui se der erro
+  } catch (e) {
+    error.value = e.message
+    googleBusy.value = false
   }
 }
 </script>
@@ -39,6 +52,13 @@ async function submit() {
       <p v-if="error" class="error">{{ error }}</p>
       <FcButton type="submit" block :disabled="busy">{{ busy ? 'Entrando…' : 'Entrar' }}</FcButton>
     </form>
+
+    <div class="divider"><span>ou</span></div>
+    <button type="button" class="google-btn" :disabled="googleBusy" @click="loginGoogle">
+      <GoogleIcon :size="18" />
+      <span>{{ googleBusy ? 'Redirecionando…' : 'Continuar com Google' }}</span>
+    </button>
+
     <template #alt>Não tem conta? <RouterLink to="/cadastro">Criar conta</RouterLink></template>
   </AuthShell>
 </template>
@@ -50,4 +70,13 @@ async function submit() {
 .notice { background: var(--warning-soft); color: var(--warning); font-size: 12.5px; padding: 10px 12px; border-radius: var(--r-sm); margin: 0 0 16px; }
 .notice code { font-family: ui-monospace, monospace; }
 form :deep(.btn) { margin-top: 18px; }
+.divider { display: flex; align-items: center; gap: 12px; margin: 22px 0; color: var(--text-3); font-size: 12px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--hairline); }
+.google-btn {
+  width: 100%; height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: var(--r-md); border: 1px solid var(--hairline); background: var(--surface); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 650; cursor: pointer;
+}
+.google-btn:hover:not(:disabled) { border-color: var(--text-3); }
+.google-btn:disabled { opacity: .6; cursor: not-allowed; }
 </style>
