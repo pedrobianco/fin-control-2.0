@@ -9,7 +9,10 @@ import { useToastStore } from '../stores/toast'
 import { formatBRL, parseMoney } from '../lib/domain/money'
 import { monthOf, monthLabel, shortDate, parseFlexibleDate } from '../lib/domain/cards'
 import { computeImportHash } from '../lib/domain/importHash'
-import { parseMonthTabName, detectCardBlocks, extractPurchases, describePurchase } from '../lib/domain/cardLedgerImport'
+import {
+  parseMonthTabName, detectCardBlocks, extractPurchases, describePurchase,
+  detectExpenseBlocks, extractExpenseItems,
+} from '../lib/domain/cardLedgerImport'
 import { requestSheetsToken, googleSheetsReady } from '../lib/googleAuth'
 import { parseSpreadsheetId, listSheetTabs, getSheetRows } from '../lib/googleSheets'
 import { supabaseReady } from '../lib/supabase'
@@ -187,9 +190,9 @@ async function confirmImport() {
   }
 }
 
-/* ================= Formato "Cartões lado a lado" (várias abas, sem data/descrição) ================= */
+/* ================= Formato "Cartões lado a lado" (várias abas/camadas) ================= */
 const wideSelected = ref([])
-const wideBuilt = ref(null) // { purchases, byCard, byMonth, skippedTabs, totalAmount, totalCount }
+const wideBuilt = ref(null) // { purchases, expenseItems, byCard, standalone, byMonth, skippedTabs, totalAmount, totalCount }
 
 function toggleWideTab(id) {
   wideSelected.value = wideSelected.value.includes(id)
@@ -206,19 +209,24 @@ async function readWideTabs() {
   try {
     const selected = tabs.value.filter((t) => wideSelected.value.includes(t.id))
     const allPurchases = []
+    const allExpenseItems = []
     const skippedTabs = []
     for (const t of selected) {
       const competence = parseMonthTabName(t.title)
       if (!competence) { skippedTabs.push({ tabName: t.title, reason: 'Nome da aba não reconhecido como mês' }); continue }
       const rows = await getSheetRows(sheetsToken, spreadsheetId.value, t.title)
       if (rows.length < 3) { skippedTabs.push({ tabName: t.title, reason: 'Aba sem dados suficientes' }); continue }
-      const blocks = detectCardBlocks(rows[1], rows[2])
-      if (!blocks.length) { skippedTabs.push({ tabName: t.title, reason: 'Nenhum bloco de cartão (coluna "Valor") encontrado' }); continue }
-      const purchases = extractPurchases(rows, blocks)
-      purchases.forEach((p) => allPurchases.push({ ...p, competence, tabName: t.title }))
+
+      const cardBlocks = detectCardBlocks(rows)
+      extractPurchases(rows, cardBlocks).forEach((p) => allPurchases.push({ ...p, competence, tabName: t.title }))
+
+      const expBlocks = detectExpenseBlocks(rows)
+      extractExpenseItems(rows, expBlocks).forEach((it) => allExpenseItems.push({ ...it, competence, tabName: t.title }))
     }
-    if (!allPurchases.length) { errorMsg.value = 'Nenhuma compra encontrada nas abas selecionadas.'; return }
-    buildWidePreview(allPurchases, skippedTabs)
+    if (!allPurchases.length && !allExpenseItems.length) {
+      errorMsg.value = 'Nenhum lançamento encontrado nas abas selecionadas.'; return
+    }
+    buildWidePreview(allPurchases, allExpenseItems, skippedTabs)
     step.value = 'wide-preview'
   } catch (e) {
     errorMsg.value = e.message
@@ -227,7 +235,7 @@ async function readWideTabs() {
   }
 }
 
-function buildWidePreview(purchases, skippedTabs) {
+function buildWidePreview(purchases, expenseItems, skippedTabs) {
   const byCardMap = new Map()
   const byMonthMap = new Map()
   for (const p of purchases) {
@@ -238,21 +246,33 @@ function buildWidePreview(purchases, skippedTabs) {
     m.total += p.amount
     byMonthMap.set(p.competence, m)
   }
+  let standaloneTotal = 0
+  for (const it of expenseItems) {
+    standaloneTotal += it.amount
+    const m = byMonthMap.get(it.competence) || { competence: it.competence, total: 0 }
+    m.total += it.amount
+    byMonthMap.set(it.competence, m)
+  }
   const existingNames = new Set(cards.activeCards().map((c) => c.name.trim().toLowerCase()))
   const byCard = [...byCardMap.values()]
     .map((c) => ({ ...c, isNew: !existingNames.has(c.name.trim().toLowerCase()) }))
     .sort((a, b) => b.total - a.total)
   const byMonth = [...byMonthMap.values()].sort((a, b) => (a.competence < b.competence ? -1 : 1))
-  const totalAmount = purchases.reduce((s, p) => s + p.amount, 0)
+  const totalAmount = purchases.reduce((s, p) => s + p.amount, 0) + standaloneTotal
 
-  wideBuilt.value = { purchases, byCard, byMonth, skippedTabs, totalAmount, totalCount: purchases.length }
+  wideBuilt.value = {
+    purchases, expenseItems, byCard,
+    standalone: { count: expenseItems.length, total: standaloneTotal },
+    byMonth, skippedTabs, totalAmount,
+    totalCount: purchases.length + expenseItems.length,
+  }
 }
 
 const maxMonthTotal = computed(() => Math.max(1, ...(wideBuilt.value?.byMonth.map((m) => m.total) || [1])))
 const newCardsCount = computed(() => wideBuilt.value?.byCard.filter((c) => c.isNew).length || 0)
 
 async function confirmWideImport() {
-  if (!wideBuilt.value?.purchases.length) return
+  if (!wideBuilt.value?.totalCount) return
   busy.value = true
   errorMsg.value = ''
   try {
@@ -271,7 +291,7 @@ async function confirmWideImport() {
       cardsCreated++
     }
 
-    const rows = await Promise.all(wideBuilt.value.purchases.map(async (p) => ({
+    const purchaseRows = await Promise.all(wideBuilt.value.purchases.map(async (p) => ({
       type: 'expense', description: describePurchase(p), amount: p.amount,
       category_id: null, card_id: cardMap.get(p.cardName.trim().toLowerCase()), account_id: null,
       competence_month: p.competence, event_date: `${p.competence}-01`, cash_date: null, status: 'pending',
@@ -279,12 +299,22 @@ async function confirmWideImport() {
       import_hash: await computeImportHash([spreadsheetId.value, p.tabName, p.cardName, p.occurrence, p.amount]),
     })))
 
+    const expenseRows = await Promise.all(wideBuilt.value.expenseItems.map(async (it) => ({
+      type: 'expense', description: it.description, amount: it.amount,
+      category_id: null, card_id: null, account_id: null,
+      competence_month: it.competence, event_date: `${it.competence}-01`, due_date: `${it.competence}-01`,
+      cash_date: null, status: 'pending',
+      installment_current: it.installmentCurrent, installment_total: it.installmentTotal,
+      import_hash: await computeImportHash([spreadsheetId.value, it.tabName, it.description, it.occurrence, it.amount]),
+    })))
+
+    const rows = [...purchaseRows, ...expenseRows]
     const inserted = await tx.importBatch(rows)
     await cards.load(true)
 
     result.value = { insertedCount: inserted.length, skippedCount: rows.length - inserted.length, categoriesCreated: 0, cardsCreated }
     step.value = 'done'
-    toast.show(`${inserted.length} compra(s) importada(s).`)
+    toast.show(`${inserted.length} lançamento(s) importado(s).`)
   } catch (e) {
     errorMsg.value = e.message
   } finally {
@@ -330,7 +360,7 @@ function reset() {
       <div class="format-choices">
         <button type="button" class="format-opt" @click="step = 'wide-tabs'">
           <b>Cartões lado a lado</b>
-          <span>Uma aba por mês, um bloco de colunas (Valor/Parcelas) por cartão.</span>
+          <span>Uma aba por mês, blocos de cartão (Valor/Parcelas) + despesas soltas — como a sua planilha.</span>
         </button>
         <button type="button" class="format-opt" @click="step = 'tabs'">
           <b>Lista simples</b>
@@ -463,7 +493,8 @@ function reset() {
     <FcCard v-else-if="step === 'wide-preview'">
       <div class="sec-h"><b>Prévia</b></div>
       <div class="prev-summary">
-        <span><b class="num">{{ wideBuilt.totalCount }}</b> compra(s)</span>
+        <span><b class="num">{{ wideBuilt.purchases.length }}</b> compra(s) de cartão</span>
+        <span v-if="wideBuilt.standalone.count"><b class="num">{{ wideBuilt.standalone.count }}</b> despesa(s) solta(s)</span>
         <span><b class="num">{{ formatBRL(wideBuilt.totalAmount) }}</b> no total</span>
         <span v-if="newCardsCount"><b class="num">{{ newCardsCount }}</b> cartão(ões) novo(s)</span>
       </div>
@@ -485,6 +516,15 @@ function reset() {
           <span class="bar-value"><b class="num">{{ formatBRL(m.total) }}</b></span>
         </div>
       </div>
+
+      <template v-if="wideBuilt.expenseItems.length">
+        <p class="chart-title">Despesas soltas (sem cartão)</p>
+        <div v-for="(it, i) in wideBuilt.expenseItems.slice(0, 20)" :key="i" class="prow">
+          <span>{{ monthLabel(it.competence) }} · {{ it.description }}</span>
+          <b class="num">{{ formatBRL(it.amount) }}</b>
+        </div>
+        <p v-if="wideBuilt.expenseItems.length > 20" class="muted mini">…e mais {{ wideBuilt.expenseItems.length - 20 }}.</p>
+      </template>
 
       <details v-if="wideBuilt.skippedTabs.length" class="ignored">
         <summary>{{ wideBuilt.skippedTabs.length }} aba(s) ignorada(s)</summary>
@@ -513,6 +553,10 @@ function reset() {
       <p v-if="result.cardsCreated" class="notice">
         Os cartões novos entraram com fechamento/vencimento provisórios (dia 1/10) —
         ajuste em <RouterLink to="/cartoes">Cartões</RouterLink>.
+      </p>
+      <p class="notice">
+        Tudo entrou como pendente (compras de cartão pesam na fatura; as despesas soltas viram
+        contas a pagar). Marque como pago o que já foi quitado em <RouterLink to="/contas-a-pagar">Contas a pagar</RouterLink> / <RouterLink to="/cartoes">Cartões</RouterLink>.
       </p>
       <div class="tools">
         <FcButton variant="line" @click="reset">Importar outra planilha</FcButton>
