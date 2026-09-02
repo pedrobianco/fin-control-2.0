@@ -218,8 +218,10 @@ create index on transactions        (user_id, card_id, invoice_id);
 create index on transactions        (user_id, status, due_date);
 create unique index on transactions (recurrence_rule_id, competence_month)
   where recurrence_rule_id is not null;                            -- materialização idempotente
-create unique index on transactions (user_id, import_hash)
-  where import_hash is not null;                                   -- anti-duplicação de import
+create unique index on transactions (user_id, import_hash);        -- anti-duplicação de import
+-- índice "cheio" (não parcial): o upsert/ON CONFLICT via API não reconhece índice
+-- parcial como alvo; NULL já é sempre distinto no Postgres, então lançamentos
+-- normais (import_hash nulo) não são afetados.
 create index on transfers           (user_id, from_account_id);
 create index on transfers           (user_id, to_account_id);
 create index on goal_contributions  (user_id, goal_id);
