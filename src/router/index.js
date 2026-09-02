@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSessionStore } from '../stores/session'
 import { supabaseReady } from '../lib/supabase'
+import { reloadOnChunkError, isChunkLoadError } from '../lib/chunkRecovery'
 
 const routes = [
   // públicas (sem shell)
@@ -46,6 +47,10 @@ router.beforeEach(async (to) => {
   // Já autenticado não fica em telas de auth (exceto redefinir senha via link).
   if (session.isAuthed && to.meta.public && to.name !== 'reset') return { name: 'dashboard' }
   return true
+})
+
+router.onError((error) => {
+  if (isChunkLoadError(error?.message)) reloadOnChunkError()
 })
 
 export default router
