@@ -21,6 +21,7 @@ const routes = [
   { path: '/buscar', name: 'buscar', component: () => import('../views/BuscaView.vue'), meta: { title: 'Busca' } },
   { path: '/receitas', name: 'receitas', component: () => import('../views/ReceitasView.vue'), meta: { title: 'Receitas' } },
   { path: '/relatorios', name: 'relatorios', component: () => import('../views/RelatoriosView.vue'), meta: { title: 'Relatórios' } },
+  { path: '/importar-planilha', name: 'importar-planilha', component: () => import('../views/ImportarPlanilhaView.vue'), meta: { title: 'Importar planilha' } },
   { path: '/lancamentos', name: 'lancamentos', component: () => import('../views/LancamentosView.vue'), meta: { title: 'Novo lançamento' } },
   { path: '/config', name: 'config', component: () => import('../views/ConfigView.vue'), meta: { title: 'Ajustes' } },
 ]

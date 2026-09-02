@@ -32,6 +32,18 @@ export async function createTransactions(userId, rows) {
   return data
 }
 
+// Import em lote com anti-duplicação: linhas cujo (user_id, import_hash) já existe são
+// puladas via ON CONFLICT DO NOTHING (índice único parcial — ver migration 0005).
+export async function importTransactions(userId, rows) {
+  if (!rows.length) return []
+  const { data, error } = await supabase
+    .from(TABLE)
+    .upsert(rows.map((r) => ({ ...r, user_id: userId })), { onConflict: 'user_id,import_hash', ignoreDuplicates: true })
+    .select()
+  if (error) throw error
+  return data
+}
+
 export async function updateTransaction(id, patch) {
   const { data, error } = await supabase
     .from(TABLE).update(patch).eq('id', id).select().single()

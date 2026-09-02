@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { usePeriodStore } from '../stores/period'
 import { useTransactionsStore } from '../stores/transactions'
 import { useCategoriesStore } from '../stores/categories'
@@ -15,6 +16,7 @@ import FcCard from '../components/ui/FcCard.vue'
 import FcButton from '../components/ui/FcButton.vue'
 import FcField from '../components/ui/FcField.vue'
 
+const router = useRouter()
 const period = usePeriodStore()
 const tx = useTransactionsStore()
 const cats = useCategoriesStore()
@@ -174,6 +176,13 @@ async function confirmImport() {
         <p v-if="preview.length > 5" class="muted mini">…e mais {{ preview.length - 5 }}.</p>
         <FcButton :disabled="busy" @click="confirmImport">Importar {{ preview.length }} lançamento(s)</FcButton>
       </div>
+    </FcCard>
+
+    <FcCard>
+      <div class="sec-h"><b>Importar planilha do Google</b></div>
+      <p class="muted mini">Traga o histórico direto de uma planilha privada do Google Sheets — com mapeamento
+        de colunas e prévia antes de gravar.</p>
+      <FcButton variant="line" @click="router.push('/importar-planilha')">Importar planilha do Google</FcButton>
     </FcCard>
   </div>
 </template>

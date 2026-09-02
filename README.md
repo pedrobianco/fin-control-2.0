@@ -29,8 +29,8 @@ onde a maioria dos apps erra com cartão de crédito.
 - **Receitas** — fixas e extras, com **previsto × realizado**.
 - **Recorrência** — regras mensais / a cada N meses que **materializam adiantado** (antes de vencer), com **débito automático**, **auto-receber** ou lançamento **no cartão**; idempotente (não duplica).
 - **Dashboard** — KPIs reais, gráfico de despesas por categoria, receita × despesa (6 meses), próximos vencimentos, **orçamento por categoria** e **metas de poupança**.
-- **Relatórios & dados** — export CSV (com BOM p/ Excel), **backup** export/import (`.finbackup`), import CSV e **busca global**.
-- **Conta** — autenticação (login, cadastro, reset de senha), isolamento por usuário via **RLS**, edição de perfil.
+- **Relatórios & dados** — export CSV (com BOM p/ Excel), **backup** export/import (`.finbackup`), import CSV, **importar planilha privada do Google** (mapeamento de colunas + prévia + anti-duplicação) e **busca global**.
+- **Conta** — login por e-mail/senha e **login com Google** (OAuth), cadastro, reset de senha, isolamento por usuário via **RLS**, edição de perfil.
 - **Extras** — tema claro/escuro + efeitos de vidro, **arquivar/restaurar**, limpar lançamentos do mês (com travas), PWA instalável.
 
 ## 🛠️ Stack
@@ -43,19 +43,31 @@ onde a maioria dos apps erra com cartão de crédito.
 
 ```bash
 npm install
-cp .env.example .env   # preencha VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+cp .env.example .env   # preencha as variáveis (Supabase + Google, ver abaixo)
 npm run dev            # http://localhost:5173
 ```
-Sem `.env` o app abre normalmente; só as chamadas ao Supabase ficam inativas.
+Sem `.env` o app abre normalmente; só as chamadas ao Supabase/Google ficam inativas.
 
 ### Banco de dados
 No **SQL Editor** do Supabase, rode em ordem:
 1. [`docs/schema.sql`](docs/schema.sql) — tabelas, RLS, triggers.
 2. [`docs/migrations/0002_add_event_date.sql`](docs/migrations/0002_add_event_date.sql)
 3. [`docs/migrations/0003_recurrence_auto_confirm.sql`](docs/migrations/0003_recurrence_auto_confirm.sql)
+4. [`docs/migrations/0004_google_profile.sql`](docs/migrations/0004_google_profile.sql)
+5. [`docs/migrations/0005_import_hash.sql`](docs/migrations/0005_import_hash.sql)
 
 Em **Authentication → URL Configuration**, adicione os Redirect URLs (`http://localhost:5173/**`
 e a URL de produção).
+
+### Login com Google e importar planilha
+Ambos usam o **mesmo OAuth Client ID** do Google Cloud (ver `docs/SDD_INTEGRACOES_GOOGLE.md`):
+1. Google Cloud Console → **Google Auth Platform** → configure a tela de consentimento e crie um
+   **Client ID** (Web application) com os *Redirect URIs* apontando para o callback do Supabase
+   e as *Authorized JavaScript origins* incluindo `localhost:5173` e a URL de produção.
+2. Cole o **Client ID + Secret** em Supabase → **Authentication → Providers → Google**.
+3. Adicione o mesmo **Client ID** em `.env` como `VITE_GOOGLE_CLIENT_ID` (e também no Vercel).
+4. Para importar planilhas: ative a **Google Sheets API** (API Library) e adicione o escopo
+   `.../auth/spreadsheets.readonly` na tela de consentimento.
 
 ## 📦 Scripts
 
@@ -67,8 +79,8 @@ e a URL de produção).
 
 ## ☁️ Deploy (Vercel)
 
-Framework preset **Vite**; variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
-`vercel.json` faz o fallback de rotas do SPA para `index.html`.
+Framework preset **Vite**; variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e
+`VITE_GOOGLE_CLIENT_ID`. `vercel.json` faz o fallback de rotas do SPA para `index.html`.
 
 ## 📱 APK (Capacitor)
 

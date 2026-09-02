@@ -40,5 +40,13 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return updated
   }
 
-  return { transactions, loaded, loading, active, bills, incomes, load, add, update }
+  // Retorna as linhas efetivamente inseridas (duplicadas por import_hash já vêm puladas).
+  async function importBatch(rows) {
+    const uid = useSessionStore().user?.id
+    const inserted = await txRepo.importTransactions(uid, rows)
+    await load(true)
+    return inserted
+  }
+
+  return { transactions, loaded, loading, active, bills, incomes, load, add, update, importBatch }
 })

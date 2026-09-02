@@ -160,6 +160,7 @@ create table transactions (
   installment_current  int,
   installment_total    int,
   recurrence_rule_id   uuid references recurrence_rules(id) on delete set null,
+  import_hash          text,                                                    -- anti-duplicação de import
   notes                text,
   archived             boolean not null default false,
   created_at           timestamptz not null default now(),
@@ -217,6 +218,8 @@ create index on transactions        (user_id, card_id, invoice_id);
 create index on transactions        (user_id, status, due_date);
 create unique index on transactions (recurrence_rule_id, competence_month)
   where recurrence_rule_id is not null;                            -- materialização idempotente
+create unique index on transactions (user_id, import_hash)
+  where import_hash is not null;                                   -- anti-duplicação de import
 create index on transfers           (user_id, from_account_id);
 create index on transfers           (user_id, to_account_id);
 create index on goal_contributions  (user_id, goal_id);

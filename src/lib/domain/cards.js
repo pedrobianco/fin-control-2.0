@@ -65,6 +65,20 @@ export function monthOf(dateStr) {
   return (dateStr || '').slice(0, 7)
 }
 
+// Interpreta datas em formatos comuns ('YYYY-MM-DD', 'DD/MM/YYYY', 'DD-MM-YYYY').
+// Retorna 'YYYY-MM-DD' ou null se não reconhecer.
+export function parseFlexibleDate(input) {
+  const s = (input || '').trim()
+  if (!s) return null
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+  const m = s.match(/^(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})$/)
+  if (m) {
+    const [, d, mo, y] = m
+    return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`
+  }
+  return null
+}
+
 // soma n meses a uma competência 'YYYY-MM'
 export function addMonths(competence, n) {
   const [y, m] = competence.split('-').map(Number)
