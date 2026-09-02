@@ -4,6 +4,7 @@ import { useTransactionsStore } from '../stores/transactions'
 import { useCategoriesStore } from '../stores/categories'
 import { useAccountsStore } from '../stores/accounts'
 import { useRecurrenceStore } from '../stores/recurrence'
+import { usePeriodStore } from '../stores/period'
 import { useToastStore } from '../stores/toast'
 import { formatBRL, parseMoney } from '../lib/domain/money'
 import { monthOf, shortDate, todayISO } from '../lib/domain/cards'
@@ -18,6 +19,7 @@ const tx = useTransactionsStore()
 const cats = useCategoriesStore()
 const accounts = useAccountsStore()
 const recurrence = useRecurrenceStore()
+const period = usePeriodStore()
 const toast = useToastStore()
 
 const filter = ref('todos')
@@ -38,14 +40,15 @@ function statusOf(b) {
   return { key: 'aberto', tone: 'info', label: 'em aberto' }
 }
 
-const sorted = computed(() => [...tx.bills].sort((a, b) => (a.due_date < b.due_date ? -1 : 1)))
+const monthBills = computed(() => tx.bills.filter((b) => b.competence_month === period.month))
+const sorted = computed(() => [...monthBills.value].sort((a, b) => (a.due_date < b.due_date ? -1 : 1)))
 const filtered = computed(() => {
   if (filter.value === 'todos') return sorted.value
   return sorted.value.filter((b) => statusOf(b).key === filter.value)
 })
-const sumOpen = computed(() => tx.bills.filter((b) => b.status !== 'cleared').reduce((s, b) => s + Number(b.amount), 0))
-const sumPaid = computed(() => tx.bills.filter((b) => b.status === 'cleared').reduce((s, b) => s + Number(b.paid_amount ?? b.amount), 0))
-const sumLate = computed(() => tx.bills.filter(isOverdue).reduce((s, b) => s + Number(b.amount), 0))
+const sumOpen = computed(() => monthBills.value.filter((b) => b.status !== 'cleared').reduce((s, b) => s + Number(b.amount), 0))
+const sumPaid = computed(() => monthBills.value.filter((b) => b.status === 'cleared').reduce((s, b) => s + Number(b.paid_amount ?? b.amount), 0))
+const sumLate = computed(() => monthBills.value.filter(isOverdue).reduce((s, b) => s + Number(b.amount), 0))
 const expenseCats = computed(() => cats.active.filter((c) => c.kind === 'expense'))
 
 /* nova conta a pagar */
@@ -99,10 +102,13 @@ async function savePay() {
     <p v-if="!supabaseReady" class="notice">Configure o Supabase (.env) para usar contas a pagar.</p>
 
     <div class="head">
-      <div class="strip">
-        <div><span class="k">A pagar</span><span class="v num">{{ formatBRL(sumOpen) }}</span></div>
-        <div><span class="k">Pago</span><span class="v num" style="color:var(--income)">{{ formatBRL(sumPaid) }}</span></div>
-        <div><span class="k">Atrasado</span><span class="v num" style="color:var(--overdue)">{{ formatBRL(sumLate) }}</span></div>
+      <div>
+        <p class="eyebrow">{{ period.label }}</p>
+        <div class="strip">
+          <div><span class="k">A pagar</span><span class="v num">{{ formatBRL(sumOpen) }}</span></div>
+          <div><span class="k">Pago</span><span class="v num" style="color:var(--income)">{{ formatBRL(sumPaid) }}</span></div>
+          <div><span class="k">Atrasado</span><span class="v num" style="color:var(--overdue)">{{ formatBRL(sumLate) }}</span></div>
+        </div>
       </div>
       <FcButton @click="openNew">Nova conta a pagar</FcButton>
     </div>
@@ -111,8 +117,8 @@ async function savePay() {
       <button v-for="f in ['todos', 'aberto', 'pago', 'atrasado']" :key="f" class="chip" :class="{ on: filter === f }" @click="filter = f">{{ f }}</button>
     </div>
 
-    <FcEmpty v-if="tx.loaded && tx.bills.length === 0" title="Nenhuma conta a pagar"
-             hint="Cadastre boletos e contas com vencimento para acompanhar o que vence e o que está atrasado.">
+    <FcEmpty v-if="tx.loaded && monthBills.length === 0" title="Nenhuma conta a pagar"
+             :hint="`Nenhum lançamento em ${period.label}. Troque o mês na barra de topo ou cadastre um novo.`">
       <FcButton @click="openNew">Criar conta a pagar</FcButton>
     </FcEmpty>
 

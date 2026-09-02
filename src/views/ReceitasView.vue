@@ -5,6 +5,7 @@ import { useTransactionsStore } from '../stores/transactions'
 import { useCategoriesStore } from '../stores/categories'
 import { useAccountsStore } from '../stores/accounts'
 import { useRecurrenceStore } from '../stores/recurrence'
+import { usePeriodStore } from '../stores/period'
 import { useToastStore } from '../stores/toast'
 import { formatBRL } from '../lib/domain/money'
 import { shortDate, todayISO } from '../lib/domain/cards'
@@ -18,6 +19,7 @@ const tx = useTransactionsStore()
 const cats = useCategoriesStore()
 const accounts = useAccountsStore()
 const recurrence = useRecurrenceStore()
+const period = usePeriodStore()
 const toast = useToastStore()
 
 onMounted(() => {
@@ -27,10 +29,11 @@ onMounted(() => {
   recurrence.materializeAll().catch((e) => toast.show(e.message, 'error'))
 })
 
-const list = computed(() => [...tx.incomes].sort((a, b) => (a.event_date < b.event_date ? 1 : -1)))
-const previsto = computed(() => tx.incomes.reduce((s, i) => s + Number(i.amount), 0))
-const realizado = computed(() => tx.incomes.filter((i) => i.status === 'cleared').reduce((s, i) => s + Number(i.paid_amount ?? i.amount), 0))
-const aReceber = computed(() => tx.incomes.filter((i) => i.status !== 'cleared').reduce((s, i) => s + Number(i.amount), 0))
+const monthIncomes = computed(() => tx.incomes.filter((i) => i.competence_month === period.month))
+const list = computed(() => [...monthIncomes.value].sort((a, b) => (a.event_date < b.event_date ? 1 : -1)))
+const previsto = computed(() => monthIncomes.value.reduce((s, i) => s + Number(i.amount), 0))
+const realizado = computed(() => monthIncomes.value.filter((i) => i.status === 'cleared').reduce((s, i) => s + Number(i.paid_amount ?? i.amount), 0))
+const aReceber = computed(() => monthIncomes.value.filter((i) => i.status !== 'cleared').reduce((s, i) => s + Number(i.amount), 0))
 
 async function receber(i) {
   try {
@@ -46,16 +49,19 @@ async function receber(i) {
     <p v-if="!supabaseReady" class="notice">Configure o Supabase (.env) para usar receitas.</p>
 
     <div class="head">
-      <div class="strip">
-        <div><span class="k">Previsto</span><span class="v num">{{ formatBRL(previsto) }}</span></div>
-        <div><span class="k">Realizado</span><span class="v num" style="color:var(--income)">{{ formatBRL(realizado) }}</span></div>
-        <div><span class="k">A receber</span><span class="v num" style="color:var(--warning)">{{ formatBRL(aReceber) }}</span></div>
+      <div>
+        <p class="eyebrow">{{ period.label }}</p>
+        <div class="strip">
+          <div><span class="k">Previsto</span><span class="v num">{{ formatBRL(previsto) }}</span></div>
+          <div><span class="k">Realizado</span><span class="v num" style="color:var(--income)">{{ formatBRL(realizado) }}</span></div>
+          <div><span class="k">A receber</span><span class="v num" style="color:var(--warning)">{{ formatBRL(aReceber) }}</span></div>
+        </div>
       </div>
       <FcButton @click="router.push('/lancamentos?tipo=receita')">Nova receita</FcButton>
     </div>
 
-    <FcEmpty v-if="tx.loaded && tx.incomes.length === 0" title="Nenhuma receita ainda"
-             hint="Registre salário, freelance e outras entradas — com previsto × realizado.">
+    <FcEmpty v-if="tx.loaded && monthIncomes.length === 0" title="Nenhuma receita ainda"
+             :hint="`Nenhum lançamento em ${period.label}. Troque o mês na barra de topo ou registre uma nova receita.`">
       <FcButton @click="router.push('/lancamentos?tipo=receita')">Nova receita</FcButton>
     </FcEmpty>
 
