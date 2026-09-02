@@ -217,6 +217,9 @@ async function readWideTabs() {
       const rows = await getSheetRows(sheetsToken, spreadsheetId.value, t.title)
       if (rows.length < 3) { skippedTabs.push({ tabName: t.title, reason: 'Aba sem dados suficientes' }); continue }
 
+      // eslint-disable-next-line no-console
+      console.log('[FinControl DEBUG] aba', t.title, '— linhas 3 a 8 cruas:', JSON.stringify(rows.slice(3, 8)))
+
       const cardBlocks = detectCardBlocks(rows)
       extractPurchases(rows, cardBlocks).forEach((p) => allPurchases.push({ ...p, competence, tabName: t.title }))
 
