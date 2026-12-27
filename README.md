@@ -116,6 +116,6 @@ design system, arquitetura/modelo de dados e roadmap.
 
 <div align="center">
 
-© 2026 **Pedro Bianco** · FinControl
+© 2026 **Pedro Bianco** · FinControl · [Licença MIT](LICENSE)
 
 </div>
